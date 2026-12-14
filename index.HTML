@@ -1,0 +1,711 @@
+﻿
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LifeOS Alpha | Corex</title>
+
+<style>
+:root{
+  --bg:#10121a;
+  --panel:#1b1e2b;
+  --text:#f4f4f8;
+  --muted:#9ca3b5;
+  --border:#303445;
+  --accent:#6c63ff;
+  --font:Arial,sans-serif;
+  --font-size:15px;
+  --blur:0px;
+}
+*{box-sizing:border-box}
+body{
+ margin:0;font-family:var(--font);font-size:var(--font-size);
+ background:var(--bg);color:var(--text);min-height:100vh;
+ transition:background .2s,color .2s;
+}
+#wallpaper{
+ position:fixed;inset:0;z-index:-2;background-size:cover;
+ background-position:center;display:none;filter:blur(var(--blur));
+ transform:scale(1.04);
+}
+#overlay{
+ position:fixed;inset:0;background:rgba(0,0,0,.35);
+ z-index:-1;display:none;
+}
+header{
+ background:var(--panel);border-bottom:1px solid var(--border);
+ padding:15px 20px;display:flex;align-items:center;
+ justify-content:space-between;gap:12px;flex-wrap:wrap;
+}
+.brand{font-size:22px;font-weight:bold}
+.brand span{color:var(--accent)}
+button,input,textarea,select{font:inherit}
+button{
+ border:0;border-radius:9px;padding:10px 14px;
+ background:var(--accent);color:white;cursor:pointer;
+ margin:3px;transition:.15s;
+}
+button:hover{filter:brightness(1.12)}
+button.secondary{background:var(--border);color:var(--text)}
+button.danger{background:#d74455}
+button.small{padding:6px 9px;font-size:12px}
+nav{
+ display:flex;gap:5px;flex-wrap:wrap;padding:10px;
+ background:var(--panel);border-bottom:1px solid var(--border);
+}
+nav button{background:transparent;color:var(--muted)}
+nav button.active{background:var(--accent);color:white}
+main{max-width:1150px;margin:auto;padding:20px}
+.page{display:none}
+.page.active{display:block}
+h1{font-size:28px;margin-top:5px}
+h2{font-size:19px}
+.card{
+ background:var(--panel);border:1px solid var(--border);
+ padding:18px;border-radius:15px;margin:12px 0;
+}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px}
+input,textarea,select{
+ width:100%;padding:11px;border:1px solid var(--border);
+ border-radius:9px;background:var(--bg);color:var(--text);
+ margin:5px 0 12px;
+}
+input[type=color]{height:45px;padding:4px}
+input[type=range]{padding:0}
+label{display:block;color:var(--muted);font-size:13px;margin-top:9px}
+textarea{min-height:110px;resize:vertical}
+.item{
+ background:var(--bg);border:1px solid var(--border);
+ border-radius:10px;padding:12px;margin:8px 0;
+ display:flex;align-items:center;justify-content:space-between;gap:10px;
+}
+.item.done{text-decoration:line-through;opacity:.55}
+.muted{color:var(--muted)}
+.stat{font-size:30px;font-weight:bold;color:var(--accent)}
+footer{text-align:center;padding:25px;color:var(--muted);font-size:12px}
+hr{border:0;border-top:1px solid var(--border);margin:18px 0}
+.chatbox{
+ height:230px;overflow:auto;background:var(--bg);
+ padding:12px;border-radius:10px;border:1px solid var(--border);
+}
+.chatmsg{padding:8px;margin:6px 0;border-radius:8px;background:var(--panel)}
+@media(max-width:600px){
+ main{padding:12px}
+ header{padding:12px}
+ h1{font-size:23px}
+}
+</style>
+</head>
+
+<body>
+<div id="wallpaper"></div>
+<div id="overlay"></div>
+
+<header>
+ <div class="brand">LifeOS <span>Alpha</span></div>
+ <div id="headerDate"></div>
+</header>
+
+<nav id="navigation">
+ <button class="active" onclick="showPage('home',this)">Home</button>
+ <button onclick="showPage('tasks',this)">Tasks</button>
+ <button onclick="showPage('notes',this)">Notes</button>
+ <button onclick="showPage('habits',this)">Habits</button>
+ <button onclick="showPage('planner',this)">Planner</button>
+ <button onclick="showPage('timer',this)">Focus</button>
+ <button onclick="showPage('assistant',this)">Assistant</button>
+ <button onclick="showPage('account',this)">Account</button>
+ <button onclick="showPage('settings',this)">Settings</button>
+</nav>
+
+<main>
+
+<!-- HOME -->
+<section class="page active" id="home">
+ <h1>Dashboard</h1>
+ <p class="muted">Your personal productivity space.</p>
+
+ <div class="grid">
+  <div class="card"><label>Total Tasks</label><div class="stat" id="statTasks">0</div></div>
+  <div class="card"><label>Completed Tasks</label><div class="stat" id="statDone">0</div></div>
+  <div class="card"><label>Habits</label><div class="stat" id="statHabits">0</div></div>
+  <div class="card"><label>Notes</label><div class="stat" id="statNotes">0</div></div>
+ </div>
+
+ <div class="card">
+  <h2>Quick Task</h2>
+  <input id="quickTask" placeholder="What do you need to do?">
+  <button onclick="addQuickTask()">Add Task</button>
+ </div>
+
+ <div class="card">
+  <h2>Today's Tasks</h2>
+  <div id="homeTasks"></div>
+ </div>
+</section>
+
+<!-- TASKS -->
+<section class="page" id="tasks">
+ <h1>Tasks</h1>
+ <div class="card">
+  <input id="taskInput" placeholder="Task name">
+  <label>Due date</label>
+  <input id="taskDate" type="date">
+  <label>Priority</label>
+  <select id="taskPriority">
+   <option>Normal</option><option>High</option><option>Low</option>
+  </select>
+  <button onclick="addTask()">Create Task</button>
+ </div>
+ <div class="card"><h2>Your Tasks</h2><div id="taskList"></div></div>
+</section>
+
+<!-- NOTES -->
+<section class="page" id="notes">
+ <h1>Notes</h1>
+ <div class="card">
+  <input id="noteTitle" placeholder="Note title">
+  <textarea id="noteText" placeholder="Write your thoughts..."></textarea>
+  <button onclick="addNote()">Save Note</button>
+ </div>
+ <div id="noteList"></div>
+</section>
+
+<!-- HABITS -->
+<section class="page" id="habits">
+ <h1>Habits</h1>
+ <div class="card">
+  <input id="habitInput" placeholder="Habit name">
+  <button onclick="addHabit()">Add Habit</button>
+ </div>
+ <div class="card"><div id="habitList"></div></div>
+</section>
+
+<!-- PLANNER -->
+<section class="page" id="planner">
+ <h1>Planner</h1>
+ <div class="card">
+  <label>Date</label>
+  <input type="date" id="plannerDate">
+  <textarea id="plannerText" placeholder="Plan your day..."></textarea>
+  <button onclick="savePlanner()">Save Plan</button>
+  <button class="secondary" onclick="loadPlanner()">Load Plan</button>
+ </div>
+</section>
+
+<!-- TIMER -->
+<section class="page" id="timer">
+ <h1>Focus Timer</h1>
+ <div class="card">
+  <div class="stat" id="timerDisplay">25:00</div>
+  <label>Minutes</label>
+  <input type="number" id="timerMinutes" value="25" min="1" max="180">
+  <button onclick="startTimer()">Start</button>
+  <button class="secondary" onclick="pauseTimer()">Pause</button>
+  <button class="secondary" onclick="resetTimer()">Reset</button>
+  <p class="muted" id="timerStatus">Ready to focus.</p>
+ </div>
+</section>
+
+<!-- ASSISTANT -->
+<section class="page" id="assistant">
+ <h1>LifeOS Assistant</h1>
+ <div class="card">
+  <p class="muted">Basic built-in assistant. This version does not connect to an AI API.</p>
+  <div class="chatbox" id="chatbox">
+   <div class="chatmsg">LifeOS Assistant: Hi! Ask me for productivity tips.</div>
+  </div>
+  <input id="chatInput" placeholder="Type a message..." onkeydown="if(event.key==='Enter')sendChat()">
+  <button onclick="sendChat()">Send</button>
+ </div>
+</section>
+
+<!-- ACCOUNT -->
+<section class="page" id="account">
+ <h1>Account</h1>
+ <div class="card">
+  <label>Display Name</label>
+  <input id="profileName" placeholder="Your name">
+  <label>About</label>
+  <textarea id="profileAbout" placeholder="A little about you"></textarea>
+  <button onclick="saveProfile()">Save Profile</button>
+  <hr>
+  <h2>Backup & Restore</h2>
+  <p class="muted">Download your data as a JSON backup or restore a previous backup.</p>
+  <button onclick="downloadBackup()">Download Backup</button>
+  <label>Restore backup file</label>
+  <input type="file" id="restoreFile" accept=".json,application/json">
+  <button onclick="restoreBackup()">Restore Backup</button>
+ </div>
+</section>
+
+<!-- SETTINGS -->
+<section class="page" id="settings">
+ <h1>Customization</h1>
+
+ <div class="card">
+  <h2>Theme Presets</h2>
+  <div class="grid">
+   <button onclick="preset('midnight')">Midnight</button>
+   <button onclick="preset('ocean')">Ocean</button>
+   <button onclick="preset('forest')">Forest</button>
+   <button onclick="preset('sunset')">Sunset</button>
+   <button onclick="preset('rose')">Rose</button>
+   <button onclick="preset('light')">Minimal Light</button>
+  </div>
+  <button class="secondary" onclick="toggleTheme()">Toggle Light / Dark</button>
+ </div>
+
+ <div class="card">
+  <h2>Fonts</h2>
+  <label>Font Family</label>
+  <select id="fontChoice" onchange="setFont(this.value)">
+   <option value="Arial,sans-serif">Arial</option>
+   <option value="Verdana,sans-serif">Verdana</option>
+   <option value="Georgia,serif">Georgia</option>
+   <option value="'Trebuchet MS',sans-serif">Trebuchet</option>
+   <option value="'Courier New',monospace">Monospace</option>
+   <option value="system-ui,sans-serif">System UI</option>
+  </select>
+  <label>Font Size</label>
+  <input type="range" min="12" max="22" value="15" id="fontSize" oninput="setFontSize(this.value)">
+  <span id="fontSizeLabel">15px</span>
+ </div>
+
+ <div class="card">
+  <h2>Custom Colors</h2>
+  <label>Accent</label><input type="color" id="accentColor" value="#6c63ff" onchange="setColor('--accent',this.value)">
+  <label>Background</label><input type="color" id="bgColor" value="#10121a" onchange="setColor('--bg',this.value)">
+  <label>Panel</label><input type="color" id="panelColor" value="#1b1e2b" onchange="setColor('--panel',this.value)">
+  <label>Text</label><input type="color" id="textColor" value="#f4f4f8" onchange="setColor('--text',this.value)">
+  <label>Muted Text</label><input type="color" id="mutedColor" value="#9ca3b5" onchange="setColor('--muted',this.value)">
+  <label>Border</label><input type="color" id="borderColor" value="#303445" onchange="setColor('--border',this.value)">
+ </div>
+
+ <div class="card">
+  <h2>Wallpaper</h2>
+  <label>Select background image</label>
+  <input type="file" id="wallpaperFile" accept="image/*" onchange="loadWallpaper(event)">
+  <label>Wallpaper Blur</label>
+  <input type="range" min="0" max="16" value="0" id="blurRange" oninput="setBlur(this.value)">
+  <button class="secondary" onclick="removeWallpaper()">Remove Wallpaper</button>
+ </div>
+
+ <div class="card">
+  <h2>Data</h2>
+  <button class="secondary" onclick="exportData()">Export JSON</button>
+  <button class="secondary" onclick="resetAppearance()">Reset Appearance</button>
+  <button class="danger" onclick="resetApp()">Erase All LifeOS Data</button>
+ </div>
+</section>
+
+</main>
+
+<footer>
+LifeOS Alpha · Made by Corex<br>
+Created by Shivam Gupta
+</footer>
+
+<script>
+const KEY="lifeos_alpha_complete_v1";
+
+const defaults={
+ tasks:[],notes:[],habits:[],planner:{},profile:{name:"",about:""},
+ appearance:{
+  accent:"#6c63ff",bg:"#10121a",panel:"#1b1e2b",
+  text:"#f4f4f8",muted:"#9ca3b5",border:"#303445",
+  font:"Arial,sans-serif",fontSize:15,blur:0,
+  wallpaper:"",theme:"dark"
+ }
+};
+
+let state=loadState();
+let timerInterval=null;
+let timerSeconds=1500;
+let timerPaused=true;
+
+function clone(obj){return JSON.parse(JSON.stringify(obj));}
+
+function loadState(){
+ try{
+  const saved=JSON.parse(localStorage.getItem(KEY));
+  if(!saved)return clone(defaults);
+  return {
+   ...clone(defaults),...saved,
+   profile:{...defaults.profile,...saved.profile},
+   appearance:{...defaults.appearance,...saved.appearance}
+  };
+ }catch(e){return clone(defaults);}
+}
+
+function saveState(){
+ try{
+  localStorage.setItem(KEY,JSON.stringify(state));
+ }catch(e){
+  alert("Storage full. Wallpaper may be too large. Remove it or use a smaller image.");
+ }
+ updateDashboard();
+}
+
+function showPage(id,btn){
+ document.querySelectorAll(".page").forEach(p=>p.classList.remove("active"));
+ document.getElementById(id).classList.add("active");
+ document.querySelectorAll("nav button").forEach(b=>b.classList.remove("active"));
+ if(btn)btn.classList.add("active");
+ renderAll();
+}
+
+function addQuickTask(){
+ const v=document.getElementById("quickTask").value.trim();
+ if(!v)return;
+ state.tasks.push({id:Date.now(),text:v,date:"",priority:"Normal",done:false});
+ document.getElementById("quickTask").value="";
+ saveState();renderAll();
+}
+
+function addTask(){
+ const text=document.getElementById("taskInput").value.trim();
+ if(!text)return;
+ state.tasks.push({
+  id:Date.now(),text,
+  date:document.getElementById("taskDate").value,
+  priority:document.getElementById("taskPriority").value,
+  done:false
+ });
+ document.getElementById("taskInput").value="";
+ saveState();renderAll();
+}
+
+function toggleTask(id){
+ const t=state.tasks.find(x=>x.id===id);
+ if(t)t.done=!t.done;
+ saveState();renderAll();
+}
+
+function deleteTask(id){
+ state.tasks=state.tasks.filter(x=>x.id!==id);
+ saveState();renderAll();
+}
+
+function renderTasks(){
+ const list=document.getElementById("taskList");
+ const home=document.getElementById("homeTasks");
+ if(!list||!home)return;
+ list.innerHTML="";home.innerHTML="";
+ if(!state.tasks.length)list.innerHTML='<p class="muted">No tasks yet.</p>';
+ state.tasks.forEach(t=>{
+  const html=`<div class="item ${t.done?'done':''}">
+   <div><b>${escapeHTML(t.text)}</b><br>
+   <small>${escapeHTML(t.priority)} ${t.date?'· '+escapeHTML(t.date):''}</small></div>
+   <div><button class="small" onclick="toggleTask(${t.id})">${t.done?'Undo':'Done'}</button>
+   <button class="small danger" onclick="deleteTask(${t.id})">×</button></div></div>`;
+  list.insertAdjacentHTML("beforeend",html);
+  if(!t.done)home.insertAdjacentHTML("beforeend",html);
+ });
+ if(!home.innerHTML)home.innerHTML='<p class="muted">All tasks completed!</p>';
+}
+
+function addNote(){
+ const title=document.getElementById("noteTitle").value.trim();
+ const text=document.getElementById("noteText").value.trim();
+ if(!title&&!text)return;
+ state.notes.push({id:Date.now(),title,text});
+ document.getElementById("noteTitle").value="";
+ document.getElementById("noteText").value="";
+ saveState();renderNotes();
+}
+
+function deleteNote(id){
+ state.notes=state.notes.filter(n=>n.id!==id);
+ saveState();renderNotes();
+}
+
+function renderNotes(){
+ const el=document.getElementById("noteList");el.innerHTML="";
+ state.notes.forEach(n=>{
+  el.insertAdjacentHTML("beforeend",`<div class="card">
+  <h2>${escapeHTML(n.title)}</h2><p>${escapeHTML(n.text).replace(/\n/g,"<br>")}</p>
+  <button class="danger" onclick="deleteNote(${n.id})">Delete</button></div>`);
+ });
+ if(!state.notes.length)el.innerHTML='<p class="muted">No saved notes.</p>';
+}
+
+function addHabit(){
+ const name=document.getElementById("habitInput").value.trim();
+ if(!name)return;
+ state.habits.push({id:Date.now(),name,done:false,lastDate:""});
+ document.getElementById("habitInput").value="";
+ saveState();renderHabits();
+}
+
+function toggleHabit(id){
+ const h=state.habits.find(x=>x.id===id);
+ if(!h)return;
+ const today=new Date().toDateString();
+ if(h.lastDate===today){h.done=false;h.lastDate="";}
+ else{h.done=true;h.lastDate=today;}
+ saveState();renderHabits();
+}
+
+function deleteHabit(id){
+ state.habits=state.habits.filter(h=>h.id!==id);
+ saveState();renderHabits();
+}
+
+function renderHabits(){
+ const el=document.getElementById("habitList");el.innerHTML="";
+ state.habits.forEach(h=>{
+  el.insertAdjacentHTML("beforeend",`<div class="item">
+  <span>${escapeHTML(h.name)} ${h.done?'✓':''}</span>
+  <div><button class="small" onclick="toggleHabit(${h.id})">Mark Today</button>
+  <button class="small danger" onclick="deleteHabit(${h.id})">Delete</button></div></div>`);
+ });
+ if(!state.habits.length)el.innerHTML='<p class="muted">Add a habit to begin.</p>';
+}
+
+function savePlanner(){
+ const d=document.getElementById("plannerDate").value;
+ if(!d){alert("Choose a date.");return;}
+ state.planner[d]=document.getElementById("plannerText").value;
+ saveState();alert("Plan saved.");
+}
+
+function loadPlanner(){
+ const d=document.getElementById("plannerDate").value;
+ document.getElementById("plannerText").value=state.planner[d]||"";
+}
+
+function saveProfile(){
+ state.profile.name=document.getElementById("profileName").value;
+ state.profile.about=document.getElementById("profileAbout").value;
+ saveState();alert("Profile saved.");
+}
+
+/* TIMER */
+function updateTimerDisplay(){
+ const m=Math.floor(timerSeconds/60);
+ const s=timerSeconds%60;
+ document.getElementById("timerDisplay").textContent=
+  String(m).padStart(2,"0")+":"+String(s).padStart(2,"0");
+}
+
+function startTimer(){
+ if(!timerPaused)return;
+ const mins=parseInt(document.getElementById("timerMinutes").value)||25;
+ if(timerSeconds<=0||timerSeconds===1500)timerSeconds=mins*60;
+ timerPaused=false;
+ document.getElementById("timerStatus").textContent="Focus session running.";
+ timerInterval=setInterval(()=>{
+  if(timerSeconds>0){timerSeconds--;updateTimerDisplay();}
+  else{
+   pauseTimer();
+   document.getElementById("timerStatus").textContent="Session complete!";
+   alert("Focus session complete!");
+  }
+ },1000);
+}
+
+function pauseTimer(){
+ timerPaused=true;
+ clearInterval(timerInterval);
+ document.getElementById("timerStatus").textContent="Paused.";
+}
+
+function resetTimer(){
+ pauseTimer();
+ const mins=parseInt(document.getElementById("timerMinutes").value)||25;
+ timerSeconds=mins*60;updateTimerDisplay();
+ document.getElementById("timerStatus").textContent="Ready to focus.";
+}
+
+/* BASIC BUILT-IN ASSISTANT */
+function sendChat(){
+ const input=document.getElementById("chatInput");
+ const text=input.value.trim();if(!text)return;
+ const box=document.getElementById("chatbox");
+ box.insertAdjacentHTML("beforeend",`<div class="chatmsg"><b>You:</b> ${escapeHTML(text)}</div>`);
+ let reply="Try breaking your goal into smaller tasks and start with the easiest useful step.";
+ const lower=text.toLowerCase();
+ if(lower.includes("hello")||lower.includes("hi"))reply="Hello! What would you like to work on today?";
+ else if(lower.includes("study"))reply="Choose one subject, study for 25 minutes, then take a short break.";
+ else if(lower.includes("focus"))reply="Remove distractions, define one task, and start a 25-minute focus timer.";
+ else if(lower.includes("task"))reply="Open Tasks and write down the next concrete action.";
+ else if(lower.includes("motivat"))reply="Motivation fluctuates. Make the first step small enough to begin now.";
+ else if(lower.includes("plan"))reply="List your three most important tasks and schedule them realistically.";
+ box.insertAdjacentHTML("beforeend",`<div class="chatmsg"><b>LifeOS:</b> ${reply}</div>`);
+ box.scrollTop=box.scrollHeight;input.value="";
+}
+
+/* APPEARANCE */
+const presets={
+ midnight:{bg:"#10121a",panel:"#1b1e2b",text:"#f4f4f8",muted:"#9ca3b5",border:"#303445",accent:"#6c63ff"},
+ ocean:{bg:"#071923",panel:"#102b3a",text:"#e9f7ff",muted:"#9ab9c9",border:"#244758",accent:"#00b4d8"},
+ forest:{bg:"#101b14",panel:"#1b2c20",text:"#eef8ef",muted:"#a5bca8",border:"#344c39",accent:"#48b568"},
+ sunset:{bg:"#24120f",panel:"#38201b",text:"#fff1e9",muted:"#c9a99c",border:"#58352b",accent:"#ff8757"},
+ rose:{bg:"#21131d",panel:"#35202f",text:"#fff0f7",muted:"#c9a8ba",border:"#513548",accent:"#ed68a7"},
+ light:{bg:"#f3f5fa",panel:"#ffffff",text:"#171923",muted:"#646b7b",border:"#dfe3ed",accent:"#6558d3"}
+};
+
+function preset(name){
+ const p=presets[name];if(!p)return;
+ Object.assign(state.appearance,p,{theme:name});
+ applyAppearance();saveState();
+}
+
+function toggleTheme(){
+ preset(state.appearance.theme==="light"?"midnight":"light");
+}
+
+function setColor(variable,value){
+ const map={"--accent":"accent","--bg":"bg","--panel":"panel","--text":"text","--muted":"muted","--border":"border"};
+ const key=map[variable];if(!key)return;
+ state.appearance[key]=value;
+ applyAppearance();saveState();
+}
+
+function setFont(value){
+ state.appearance.font=value;
+ applyAppearance();saveState();
+}
+
+function setFontSize(value){
+ state.appearance.fontSize=parseInt(value);
+ applyAppearance();saveState();
+}
+
+function setBlur(value){
+ state.appearance.blur=parseInt(value);
+ applyAppearance();saveState();
+}
+
+function loadWallpaper(event){
+ const file=event.target.files[0];if(!file)return;
+ if(!file.type.startsWith("image/")){alert("Choose an image.");return;}
+ if(file.size>500000){alert("Choose an image smaller than 500 KB to avoid browser storage problems.");return;}
+ const reader=new FileReader();
+ reader.onload=function(){
+  state.appearance.wallpaper=reader.result;
+  applyAppearance();saveState();
+ };
+ reader.readAsDataURL(file);
+}
+
+function removeWallpaper(){
+ state.appearance.wallpaper="";
+ applyAppearance();saveState();
+}
+
+function resetAppearance(){
+ if(!confirm("Reset appearance settings?"))return;
+ state.appearance=clone(defaults.appearance);
+ applyAppearance();saveState();
+}
+
+function applyAppearance(){
+ const a=state.appearance;
+ const root=document.documentElement;
+ root.style.setProperty("--bg",a.bg);
+ root.style.setProperty("--panel",a.panel);
+ root.style.setProperty("--text",a.text);
+ root.style.setProperty("--muted",a.muted);
+ root.style.setProperty("--border",a.border);
+ root.style.setProperty("--accent",a.accent);
+ root.style.setProperty("--font",a.font);
+ root.style.setProperty("--font-size",a.fontSize+"px");
+ root.style.setProperty("--blur",a.blur+"px");
+
+ document.getElementById("fontChoice").value=a.font;
+ document.getElementById("fontSize").value=a.fontSize;
+ document.getElementById("fontSizeLabel").textContent=a.fontSize+"px";
+ document.getElementById("blurRange").value=a.blur;
+
+ document.getElementById("accentColor").value=a.accent;
+ document.getElementById("bgColor").value=a.bg;
+ document.getElementById("panelColor").value=a.panel;
+ document.getElementById("textColor").value=a.text;
+ document.getElementById("mutedColor").value=a.muted;
+ document.getElementById("borderColor").value=a.border;
+
+ const wall=document.getElementById("wallpaper");
+ const overlay=document.getElementById("overlay");
+ if(a.wallpaper){
+  wall.style.backgroundImage=`url("${a.wallpaper}")`;
+  wall.style.display="block";overlay.style.display="block";
+ }else{
+  wall.style.backgroundImage="none";
+  wall.style.display="none";overlay.style.display="none";
+ }
+}
+
+/* BACKUP / RESTORE */
+function downloadBackup(){
+ const blob=new Blob([JSON.stringify(state,null,2)],{type:"application/json"});
+ const url=URL.createObjectURL(blob);
+ const a=document.createElement("a");
+ a.href=url;a.download="LifeOS-Alpha-Backup.json";
+ a.click();URL.revokeObjectURL(url);
+}
+
+function exportData(){downloadBackup();}
+
+function restoreBackup(){
+ const file=document.getElementById("restoreFile").files[0];
+ if(!file){alert("Select a backup file first.");return;}
+ const reader=new FileReader();
+ reader.onload=function(){
+  try{
+   const data=JSON.parse(reader.result);
+   if(!data||!Array.isArray(data.tasks)||!Array.isArray(data.notes)){
+    throw new Error("Invalid backup format");
+   }
+   if(!confirm("Replace current LifeOS data with this backup?"))return;
+   state={
+    ...clone(defaults),...data,
+    profile:{...defaults.profile,...data.profile},
+    appearance:{...defaults.appearance,...data.appearance}
+   };
+   saveState();applyAppearance();renderAll();
+   alert("Backup restored.");
+  }catch(e){alert("Invalid backup file.");}
+ };
+ reader.readAsText(file);
+}
+
+function resetApp(){
+ if(!confirm("This will permanently erase all LifeOS data in this browser. Continue?"))return;
+ localStorage.removeItem(KEY);
+ state=clone(defaults);applyAppearance();saveState();renderAll();
+ alert("LifeOS reset.");
+}
+
+/* UTILITIES */
+function escapeHTML(value){
+ return String(value??"").replace(/[&<>"']/g,c=>({
+  "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+ }[c]));
+}
+
+function updateDashboard(){
+ document.getElementById("statTasks").textContent=state.tasks.length;
+ document.getElementById("statDone").textContent=state.tasks.filter(t=>t.done).length;
+ document.getElementById("statHabits").textContent=state.habits.length;
+ document.getElementById("statNotes").textContent=state.notes.length;
+}
+
+function renderAll(){
+ renderTasks();renderNotes();renderHabits();
+ document.getElementById("profileName").value=state.profile.name||"";
+ document.getElementById("profileAbout").value=state.profile.about||"";
+ updateDashboard();
+}
+
+function init(){
+ document.getElementById("headerDate").textContent=new Date().toLocaleDateString(undefined,{weekday:"short",month:"short",day:"numeric"});
+ document.getElementById("plannerDate").value=new Date().toISOString().slice(0,10);
+ applyAppearance();renderAll();updateTimerDisplay();
+}
+init();
+</script>
+</body>
+</html>
